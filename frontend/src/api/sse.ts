@@ -35,6 +35,7 @@ export async function streamTask(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
+  let finished = false;
 
   try {
     for (;;) {
@@ -64,16 +65,24 @@ export async function streamTask(
         }
 
         if (event === 'completed' || payload.status === 'completed' || payload.status === 'degraded') {
+          finished = true;
           handlers.onDone(payload);
           return;
         }
         if (event === 'failed' || payload.status === 'failed') {
+          finished = true;
           handlers.onDone(payload);
           return;
         }
 
         handlers.onStep(payload);
       }
+    }
+
+    // 流读完了却没收到终态：后端可能在发布终态前断流（重启/熔断/连接超时）。
+    // 不抛错的话页面会永远停在「处理中」，这是之前踩到的真 bug。
+    if (!finished) {
+      throw new Error('进度连接已断开（未收到终态事件），请稍后查询工单进度或重新发送');
     }
   } finally {
     // 提前 return 时也要把连接收掉，否则浏览器会一直挂着这条 SSE

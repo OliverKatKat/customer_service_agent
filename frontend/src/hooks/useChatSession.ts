@@ -24,6 +24,9 @@ function nextId(): number {
   return seq;
 }
 
+/** 单次对话的最长等待时间；超过就中断并提示，避免页面永久停在「处理中」。 */
+const STREAM_TIMEOUT_MS = 150_000;
+
 function isAbort(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { name?: string }).name === 'AbortError';
 }
@@ -39,6 +42,7 @@ export function useChatSession(session: Session) {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState>({ text: '', error: false });
   const abortRef = useRef<AbortController | null>(null);
+  const timedOutRef = useRef(false);
 
   // 卸载（退出登录 / 切页）时中断进行中的 SSE，避免连接悬挂
   useEffect(
@@ -89,6 +93,13 @@ export function useChatSession(session: Session) {
 
       const controller = new AbortController();
       abortRef.current = controller;
+      timedOutRef.current = false;
+
+      // 兜底超时：后端若在发布终态前断了（重启/熔断/网关超时），不能让页面一直转圈
+      const timer = window.setTimeout(() => {
+        timedOutRef.current = true;
+        controller.abort();
+      }, STREAM_TIMEOUT_MS);
 
       try {
         const res = await api<SubmitResponse>(
@@ -126,11 +137,20 @@ export function useChatSession(session: Session) {
         );
       } catch (error) {
         setSteps(null);
-        if (isAbort(error)) return; // 主动中断，不当作错误展示
+        if (isAbort(error)) {
+          // 主动中断（切页/退出）静默；超时中断要明确告知
+          if (timedOutRef.current) {
+            const text = `处理超时（${STREAM_TIMEOUT_MS / 1000} 秒未返回），请稍后查询工单进度或重新发送`;
+            push('error', text);
+            setFeedback({ text, error: true });
+          }
+          return;
+        }
         const message = errorMessage(error);
         push('error', message);
         setFeedback({ text: message, error: true });
       } finally {
+        window.clearTimeout(timer);
         abortRef.current = null;
         setBusy(false);
       }

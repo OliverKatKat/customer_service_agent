@@ -103,4 +103,23 @@ describe('streamTask', () => {
     expect(headers.Accept).toBe('text/event-stream');
     vi.unstubAllGlobals();
   });
+
+  it('流结束却没有终态事件时抛错（否则页面永远转圈）', async () => {
+    const onStep = vi.fn();
+    const onDone = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        sseResponse([
+          frame('progress', { status: 'checking_intent', message: '正在检查请求意图和安全边界' }),
+        ]),
+      ),
+    );
+
+    await expect(streamTask('task-7', 'tk', { onStep, onDone })).rejects.toThrow('进度连接已断开');
+
+    expect(onStep).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
 });
