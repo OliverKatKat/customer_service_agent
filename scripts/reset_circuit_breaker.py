@@ -9,10 +9,15 @@
 """
 
 import asyncio
+import sys
+from pathlib import Path
 
 import redis.asyncio as aioredis
 
-from app.core.config import settings
+# 支持 `python scripts/reset_circuit_breaker.py` 直接运行（脚本目录不是仓库根）
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.core.config import settings  # noqa: E402
 
 PATTERNS = ("circuit_breaker:*", "pybreaker:*", "*breaker*")
 
