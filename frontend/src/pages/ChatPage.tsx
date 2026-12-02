@@ -1,41 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Session } from '../api/types';
-import AppHeader from '../components/AppHeader';
+import AppShell from '../components/AppShell';
 import FeedbackLine from '../components/FeedbackLine';
 import LoginCard from '../components/LoginCard';
 import { useToast } from '../components/ToastProvider';
 import { useChatSession } from '../hooks/useChatSession';
 import { useSession } from '../session';
 import { extractOrderId } from '../utils/order';
-import { BRAND } from '../brand';
 
 export default function ChatPage() {
   const { session, signOut } = useSession();
 
   return (
-    <>
-      <AppHeader
-        title={BRAND}
-        subtitle="客户对话 · 意图识别 → 知识检索 → 工具调用 → 人工审核"
-        session={session}
-        onSignOut={signOut}
-      />
-      <main>
-        <p className="notice">
-          本演示只更新原型数据库中的订单状态，<b>未接入实际支付退款</b>。退款类请求会进入「人工审核」，请用管理员账号在{' '}
-          <Link to="/review" target="_blank" rel="noreferrer">
-            审核工作台
-          </Link>{' '}
-          完成批准/驳回，再回到本页查看结果。
-        </p>
-        {session ? (
-          <ChatWorkspace session={session} />
-        ) : (
-          <LoginCard title="登录" hint="演示客户账号 user1" submitLabel="进入对话" />
-        )}
-      </main>
-    </>
+    <AppShell
+      session={session}
+      onSignOut={signOut}
+      section="客户服务"
+      title="客户对话"
+      eyebrow="Service Desk"
+      description="意图识别 → 知识检索 → 工具调用 → 人工审核"
+    >
+      <p className="notice">
+        本演示只更新原型数据库中的订单状态，<b>未接入实际支付退款</b>。退款类请求会进入「人工审核」，请用管理员账号在{' '}
+        <Link to="/review">
+          审核工作台
+        </Link>{' '}
+        完成批准/驳回，再回到本页查看结果。
+      </p>
+      {session ? (
+        <ChatWorkspace session={session} />
+      ) : (
+        <LoginCard title="登录" hint="演示客户账号 user1" submitLabel="进入对话" />
+      )}
+    </AppShell>
   );
 }
 
@@ -72,6 +70,13 @@ function ChatWorkspace({ session }: { session: Session }) {
   return (
     <>
       <section className="card chat">
+        <div className="chat-head">
+          <span className="avatar">e</span>
+          <div>
+            <h2>Echo 售后助手</h2>
+            <div className="hint">订单与售后问题，我们一起处理。</div>
+          </div>
+        </div>
         <div className="messages" ref={scroller}>
           {chat.messages.length === 0 ? (
             <p className="empty">

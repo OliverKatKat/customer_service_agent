@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, errorMessage } from '../api/client';
 import type { ReviewState, Session, TicketReviewResponse } from '../api/types';
-import AppHeader from '../components/AppHeader';
+import AppShell from '../components/AppShell';
 import FeedbackLine from '../components/FeedbackLine';
 import LoginCard from '../components/LoginCard';
 import ReviewDetail from '../components/ReviewDetail';
@@ -11,31 +11,29 @@ import { useReviewDetail } from '../hooks/useReviewDetail';
 import { useReviewQueue } from '../hooks/useReviewQueue';
 import { useSession } from '../session';
 import type { FeedbackState } from '../types/ui';
-import { BRAND } from '../brand';
 
 export default function ReviewPage() {
   const { session, signOut } = useSession();
 
   return (
-    <>
-      <AppHeader
-        title={BRAND}
-        subtitle="退款人工审核工作台 · 按商户身份隔离的本地演示"
-        session={session}
-        onSignOut={signOut}
-      />
-      <main className="wide">
-        <p className="notice">此演示只更新原型数据库中的订单状态，未接入实际支付退款。审批记录与操作原因会保存在数据库中。</p>
+    <AppShell
+      session={session}
+      onSignOut={signOut}
+      section="售后管理"
+      title="退款审核"
+      eyebrow="Review"
+      description="核对订单、金额与证据，做出批准或驳回决定"
+    >
+      <p className="notice">此演示只更新原型数据库中的订单状态，未接入实际支付退款。审批记录与操作原因会保存在数据库中。</p>
 
-        {!session ? (
-          <LoginCard title="登录" submitLabel="进入工作台" />
-        ) : session.role === 'admin' ? (
-          <AdminWorkspace session={session} />
-        ) : (
-          <CustomerLookupPanel session={session} />
-        )}
-      </main>
-    </>
+      {!session ? (
+        <LoginCard title="登录" submitLabel="进入工作台" />
+      ) : session.role === 'admin' ? (
+        <AdminWorkspace session={session} />
+      ) : (
+        <CustomerLookupPanel session={session} />
+      )}
+    </AppShell>
   );
 }
 

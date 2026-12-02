@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { BRAND } from '../brand';
+import AppShell from '../components/AppShell';
+import { useSession } from '../session';
 
 const FEATURES = [
   ['Agent 编排与状态管理', 'LangGraph 意图网关 + 记忆网关 + Planner/Executor，工单级 Checkpoint 持久化，支持中断恢复。'],
@@ -9,44 +10,48 @@ const FEATURES = [
 ] as const;
 
 export default function DemoPage() {
+  const { session, signOut } = useSession();
+
   return (
-    <>
-      <header className="hero">
-        <h1>{BRAND}</h1>
-        <p>
-          面向售后退款与知识咨询的智能客服，具备身份隔离、人工审核、状态恢复与安全边界。使用 LangGraph 编排、Celery 异步、
-          PostgreSQL/Qdrant 记忆与检索。
-        </p>
-      </header>
+    <AppShell
+      session={session}
+      onSignOut={signOut}
+      section="总览"
+      title="演示入口"
+      eyebrow="Demo"
+      description="面向售后退款与知识咨询的智能客服：身份隔离、人工审核、状态恢复与安全边界"
+    >
+      <p className="notice">
+        本演示只更新原型数据库中的订单状态，<b>未接入实际支付退款</b>。退款类请求会进入人工审核链路。
+      </p>
 
-      <main>
-        <p className="notice">
-          本演示只更新原型数据库中的订单状态，<b>未接入实际支付退款</b>。退款类请求会进入人工审核链路。
-        </p>
+      <div className="cards">
+        <Link className="card" to="/chat">
+          <h2>客户对话</h2>
+          <p>以客户身份提问，实时查看 Agent 的意图识别、知识检索、工具调用与最终答复。退款请求会进入人工审核。</p>
+          <span className="go">进入对话 →</span>
+        </Link>
+        <Link className="card" to="/review">
+          <h2>退款审核</h2>
+          <p>以管理员身份查看待审核的退款请求，核对订单/金额/审计记录，执行批准或驳回（含二次审批凭据）。</p>
+          <span className="go">进入审核 →</span>
+        </Link>
+        <a className="card" href="/workbench" target="_blank" rel="noreferrer">
+          <h2>售后工作台（旧版）</h2>
+          <p>案件处理、待办列表与 AI 审核材料助手，仍是 vanilla 页面，用于对照与完整工作台流程。</p>
+          <span className="go">打开旧版 →</span>
+        </a>
+      </div>
 
-        <div className="cards">
-          <Link className="card" to="/chat">
-            <h2>💬 客户对话</h2>
-            <p>以客户身份提问，实时查看 Agent 的意图识别、知识检索、工具调用与最终答复。退款请求会进入人工审核。</p>
-            <span className="go">进入对话 →</span>
-          </Link>
-          <Link className="card" to="/review">
-            <h2>🛡️ 人工审核工作台</h2>
-            <p>以管理员身份查看待审核的退款请求，核对订单/金额/审计记录，执行批准或驳回（含二次审批凭据）。</p>
-            <span className="go">进入工作台 →</span>
-          </Link>
-        </div>
-
-        <h2>核心能力</h2>
-        <div className="features">
-          {FEATURES.map(([title, detail]) => (
-            <div className="feature" key={title}>
-              <b>{title}</b>
-              <span>{detail}</span>
-            </div>
-          ))}
-        </div>
-      </main>
-    </>
+      <h2>核心能力</h2>
+      <div className="features">
+        {FEATURES.map(([title, detail]) => (
+          <div className="feature" key={title}>
+            <b>{title}</b>
+            <span>{detail}</span>
+          </div>
+        ))}
+      </div>
+    </AppShell>
   );
 }
