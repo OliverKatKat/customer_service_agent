@@ -257,3 +257,89 @@ xcopy /E /Y dist ..\app\web\dist\
 ![案件处理](docs/screens/06-workbench-case.png)
 
 ![AI 审核材料助手](docs/screens/07-ai-material.png)
+---
+
+## 前后端如何联通
+
+### 1. 拓扑
+
+```mermaid
+flowchart LR
+  B["浏览器<br/>/app/chat · /app/review"]
+  M["FastAPI · app/main.py<br/>StaticFiles(/app/assets) + SPA fallback"]
+  A["API 路由<br/>app/api/v1/*"]
+  S["SSE 端点<br/>/api/v1/task/{id}/events"]
+  R[("Redis<br/>broker + 进度事件")]
+  W["Celery worker<br/>process_agent_task"]
+  G["LangGraph<br/>intent → memory → planner → tools"]
+  P[("PostgreSQL")]
+  Q[("Qdrant")]
+  L["DeepSeek + DashScope"]
+
+  B -->|"GET 静态文件"| M
+  B -->|"fetch /api/v1/* + JWT"| A
+  B -->|"text/event-stream"| S
+  A -->|"POST /submit 投递任务"| R
+  R --> W
+  W --> G
+  G --> P
+  G --> Q
+  G --> L
+  W -->|"写进度 / 回写结果"| R
+  R --> S
+  S -->|"progress / completed"| B
+```
+
+### 2. 进程与端口
+
+| 角色 | 端口 | 说明 |
+|---|---|---|
+| FastAPI | `127.0.0.1:58080` | 同时提供 React 静态资源（`/app/`）和 JSON API（`/api/v1`） |
+| Celery worker | — | 消费 `process_agent_task`，跑 LangGraph；`--pool=solo` |
+| Celery beat | — | `dispatch_pending_review_outbox`、`schedule_stalled_approved_reviews` |
+| PostgreSQL | `5432` | 工单、订单、审核、审计、Checkpoint |
+| Redis | `6379` | broker/result、任务进度事件、限流与熔断状态 |
+| Qdrant | `6333` | 知识库与客户长期记忆 |
+
+### 3. 前端怎么打到后端
+
+前端 `base` 是 `/app/`，但 **API 调用走绝对路径 `/api/v1`**，与页面同源，所以不需要 CORS：
+
+| 场景 | 静态资源从哪来 | `/api` 打到哪 |
+|---|---|---|
+| 开发 `pnpm dev` | Vite `:5173/app/` | `vite.config.ts` 的 proxy → `127.0.0.1:58080` |
+| 生产（同容器） | FastAPI `app.mount("/app/assets")` + `/app/{path}` fallback | 同源，直接命中 FastAPI |
+| 生产（独立 nginx） | nginx 托管 `dist` | `nginx.conf` 里 `location /api/` 反代到 58080，且 `proxy_buffering off`（SSE 必需） |
+
+### 4. 一次退款对话的完整时序
+
+1. **登录**：`POST /api/v1/auth/login`，body 是 **form-urlencoded**（`OAuth2PasswordRequestForm`），返回 JWT 与 `role` / `tenant_id`
+2. **提交**：`POST /api/v1/submit {topic, order_id}` → `202 {ticket_id, task_id}`，同时向 Redis 投递 Celery 任务
+3. **订阅进度**：`GET /api/v1/task/{task_id}/events`（带 Bearer），返回 `text/event-stream`
+4. **worker 执行**：`intent_guard → memory_gateway → planner → tools`，每步把进度事件写入 Redis
+5. **触发审核**：`process_large_refund` 校验租户/客户/工单/订单/金额归属 → 写 `review_requests(pending)`、工单 `escalated`
+6. **终态**：SSE 推 `completed`（带 `result` 文本），前端渲染气泡；`degraded` / `failed` 也是终态
+7. **管理员审核**：`GET /api/v1/reviews?state=pending` → `GET /api/v1/reviews/{id}` → `POST /api/v1/reviews/{id}/approve`，带 `{approval_code, expected_version, reason}`
+8. **审批落库**：服务端校验 RBAC + 审批码 → 校验 `expected_version`（不匹配返回 409）→ 写审计 → 投递 outbox
+9. **退款执行**：worker 重新核验后把订单置 `refunded`、工单置 `resolved`，审计追加 `refund_applied`
+10. **前端轮询**：详情页每 8 秒 `GET /reviews/{id}`，`处理进度` 从「批准后处理中」变「原型退款已完成」
+
+### 5. 契约要点（改前端时必须遵守）
+
+| 约定 | 原因 |
+|---|---|
+| 登录用 form-urlencoded，别手写 `Content-Type` | 后端是 `OAuth2PasswordRequestForm`，写 JSON 会 422 |
+| SSE 不能用 `EventSource` | 要带 `Authorization` 头，只能 `fetch` + `ReadableStream` 手解析 |
+| 终态有三种：`completed` / `degraded` / `failed` | 漏掉 `degraded` 会一直转圈 |
+| 流结束但没收到终态要报错 | 后端可能断流（重启/熔断），前端必须兜底（已修，README 见 frontend/） |
+| `expected_version` 必传 | 防重放；409 表示别人已改过，要重拉详情 |
+| 审批码 ≥16 位**且**等于 `ADMIN_APPROVAL_CODE` | schema 卡长度，服务端比内容；演示值是 `DEMO-APPROVAL-2026` |
+| 订单号要放进 `order_id` 字段 | 工单-订单绑定靠字段，不是靠正文解析（前端已做自动识别兜底） |
+
+### 6. 三个常见症状怎么查
+
+| 症状 | 原因 | 处理 |
+|---|---|---|
+| 页面一直停在「客服 Agent 处理中…」 | 旧版前端在 SSE 断流时静默返回 | 已修：现在会报「进度连接已断开」；超时 150s 也会中断 |
+| 回复「【系统降级】当前 AI 思考引擎负载过高」 | LLM 连续失败触发熔断，且残留键无 TTL | `python scripts/reset_circuit_breaker.py`，并检查到 `api.deepseek.com` 的连通性 |
+| 回复「无法核实订单与工单的关联」 | 提交时 `order_id` 为空 | 前端已支持从正文自动识别 `ORD-XXXX`；或在输入框里填单号 |
