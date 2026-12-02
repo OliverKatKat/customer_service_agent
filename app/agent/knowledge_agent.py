@@ -49,6 +49,8 @@ _knowledge_llm = ChatOpenAI(
     base_url=settings.LLM_BASE_URL,
     temperature=0,
     extra_body={"thinking": {"type": "disabled"}},
+    timeout=30,
+    max_retries=2,
 )
 
 

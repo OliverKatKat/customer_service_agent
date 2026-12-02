@@ -17,6 +17,8 @@ llm = ChatOpenAI(
     base_url=settings.LLM_BASE_URL,
     temperature=settings.LLM_TEMPERATURE,
     extra_body={"thinking": {"type": "disabled"}},
+    timeout=30,
+    max_retries=2,
 )
 
 llm_with_tools = llm.bind_tools([
