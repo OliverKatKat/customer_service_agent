@@ -231,3 +231,29 @@ xcopy /E /Y dist ..\app\web\dist\
 回滚：删掉 `app/web/dist/` 就回到旧页面；`app/main.py.bak-react` 是打补丁前的备份。
 
 细节（接口契约、状态机分层、e2e 用法）见 `frontend/README.md`。
+---
+
+## 界面截图
+
+### React 版（默认入口：`/` → `/app/demo`）
+
+由 `frontend/` 构建，产物挂在 `/app/`，见上文「前端（React + TypeScript + Vite）」。
+入口页 `/` 现在直接 307 跳到 React 版。
+
+### Echo 售后工作台（vanilla，仍可访问）
+
+旧的 `app/web/` 页面保留在 `/login`、`/chat`、`/review`、`/workbench`，用于对照与案件工作台功能：
+
+![登录工作区](docs/screens/03-login.png)
+
+![客户对话](docs/screens/01-chat.png)
+
+![对话与处理记录](docs/screens/02-chat-answer.png)
+
+![退款审核](docs/screens/04-review.png)
+
+![待办列表](docs/screens/05-workbench-todo.png)
+
+![案件处理](docs/screens/06-workbench-case.png)
+
+![AI 审核材料助手](docs/screens/07-ai-material.png)

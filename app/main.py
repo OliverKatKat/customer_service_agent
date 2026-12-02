@@ -3,7 +3,7 @@ import os
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Response, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from redis.asyncio import Redis
 from app.core.config import settings
@@ -109,8 +109,14 @@ def demo_landing():
     """Demo landing page linking the chat and review workspaces."""
     return FileResponse(Path(__file__).resolve().parent / "web" / "demo.html")
 # 5. 定义根路径接口
-@app.get("/", tags=["Root"])
+@app.get("/", include_in_schema=False)
 def read_root():
+    """默认入口走 React 版（/app/demo）；旧 vanilla 页面仍在 /chat /review /demo /login /workbench。"""
+    return RedirectResponse("/app/demo", status_code=307)
+
+
+@app.get("/api-root", tags=["Root"], include_in_schema=False)
+def read_api_root():
     return {"message": "看到这个说明你成功了！", "project_name": settings.PROJECT_NAME}
 
 # 🚨 升级版：深度健康检查 (Deep Healthcheck)
