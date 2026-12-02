@@ -235,14 +235,23 @@ xcopy /E /Y dist ..\app\web\dist\
 
 ## 界面截图
 
-### React 版（默认入口：`/` → `/app/demo`）
+### React 版（当前默认入口，`/` → `/app/demo`）
 
-由 `frontend/` 构建，产物挂在 `/app/`，见上文「前端（React + TypeScript + Vite）」。
-入口页 `/` 现在直接 307 跳到 React 版。
+由 `frontend/` 构建，产物挂在 `/app/`。三页：入口 / 客户对话 / 退款审核。
 
-### Echo 售后工作台（vanilla，仍可访问）
+![登录（React 外壳）](docs/react-ui/01-login.png)
 
-旧的 `app/web/` 页面保留在 `/login`、`/chat`、`/review`、`/workbench`，用于对照与案件工作台功能：
+![客户对话：Agent 回复与退款核查](docs/react-ui/02-chat.png)
+
+![退款审核：队列 + 详情 + 审批表单](docs/react-ui/03-review.png)
+
+![审批凭据长度校验（后端要求 ≥16 位）](docs/react-ui/04-approval-code.png)
+
+![客户按工单号查询审核进度](docs/react-ui/05-lookup.png)
+
+### Echo 售后工作台（旧版 vanilla，仍可访问）
+
+`app/web/` 下的旧页面保留在 `/login`、`/chat`、`/review`、`/workbench`，用于对照与完整的案件工作台流程：
 
 ![登录工作区](docs/screens/03-login.png)
 
@@ -257,8 +266,8 @@ xcopy /E /Y dist ..\app\web\dist\
 ![案件处理](docs/screens/06-workbench-case.png)
 
 ![AI 审核材料助手](docs/screens/07-ai-material.png)
----
 
+---
 ## 前后端如何联通
 
 ### 1. 拓扑
