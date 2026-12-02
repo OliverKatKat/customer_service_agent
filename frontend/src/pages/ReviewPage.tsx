@@ -11,6 +11,7 @@ import { useReviewDetail } from '../hooks/useReviewDetail';
 import { useReviewQueue } from '../hooks/useReviewQueue';
 import { useSession } from '../session';
 import type { FeedbackState } from '../types/ui';
+import { BRAND } from '../brand';
 
 export default function ReviewPage() {
   const { session, signOut } = useSession();
@@ -18,8 +19,8 @@ export default function ReviewPage() {
   return (
     <>
       <AppHeader
-        title="退款人工审核工作台"
-        subtitle="按商户身份隔离的本地演示"
+        title={BRAND}
+        subtitle="退款人工审核工作台 · 按商户身份隔离的本地演示"
         session={session}
         onSignOut={signOut}
       />

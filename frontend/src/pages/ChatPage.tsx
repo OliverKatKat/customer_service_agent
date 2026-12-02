@@ -8,6 +8,7 @@ import { useToast } from '../components/ToastProvider';
 import { useChatSession } from '../hooks/useChatSession';
 import { useSession } from '../session';
 import { extractOrderId } from '../utils/order';
+import { BRAND } from '../brand';
 
 export default function ChatPage() {
   const { session, signOut } = useSession();
@@ -15,8 +16,8 @@ export default function ChatPage() {
   return (
     <>
       <AppHeader
-        title="客服 Agent · 对话演示"
-        subtitle="意图识别 → 知识检索 → 工具调用 → 人工审核"
+        title={BRAND}
+        subtitle="客户对话 · 意图识别 → 知识检索 → 工具调用 → 人工审核"
         session={session}
         onSignOut={signOut}
       />

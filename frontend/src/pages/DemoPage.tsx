@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BRAND } from '../brand';
 
 const FEATURES = [
   ['Agent 编排与状态管理', 'LangGraph 意图网关 + 记忆网关 + Planner/Executor，工单级 Checkpoint 持久化，支持中断恢复。'],
@@ -11,7 +12,7 @@ export default function DemoPage() {
   return (
     <>
       <header className="hero">
-        <h1>售后客服 Agent</h1>
+        <h1>{BRAND}</h1>
         <p>
           面向售后退款与知识咨询的智能客服，具备身份隔离、人工审核、状态恢复与安全边界。使用 LangGraph 编排、Celery 异步、
           PostgreSQL/Qdrant 记忆与检索。
