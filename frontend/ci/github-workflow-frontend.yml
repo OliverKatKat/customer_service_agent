@@ -1,0 +1,38 @@
+# 复制到仓库根目录的 .github/workflows/frontend.yml 即可生效。
+# 假设前端目录是 customer-service-frontend/（与本文件所在目录一致）。
+name: frontend
+
+on:
+  push:
+    paths:
+      - 'customer-service-frontend/**'
+  pull_request:
+    paths:
+      - 'customer-service-frontend/**'
+
+defaults:
+  run:
+    working-directory: customer-service-frontend
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: customer-service-frontend/pnpm-lock.yaml
+
+      # --ignore-scripts：esbuild 的 postinstall 只是校验，平台包已由可选依赖提供
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build

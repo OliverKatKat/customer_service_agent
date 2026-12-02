@@ -163,3 +163,25 @@ async def health_check(response: Response):
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         
     return status_report
+
+# ---------------------------------------------------------------
+# React 前端（customer-service-frontend 的 vite build 产物）
+# 挂在 /app/ 下，与既有的 vanilla 页面（/chat /review /demo /login /workbench）并存
+# ---------------------------------------------------------------
+_REACT_DIST = Path(__file__).resolve().parent / "web" / "dist"
+
+if _REACT_DIST.is_dir():
+    # 注意顺序：先 mount 静态资源，再注册 catch-all，否则 /app/assets/* 会被兜底成 index.html
+    app.mount(
+        "/app/assets",
+        StaticFiles(directory=_REACT_DIST / "assets"),
+        name="react-assets",
+    )
+
+    @app.get("/app", include_in_schema=False)
+    @app.get("/app/{path:path}", include_in_schema=False)
+    def react_spa(path: str = ""):
+        candidate = _REACT_DIST / path
+        if path and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(_REACT_DIST / "index.html", headers={"Cache-Control": "no-store"})

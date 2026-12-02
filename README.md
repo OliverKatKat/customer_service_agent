@@ -202,3 +202,32 @@ Some feature guides are in Chinese: [demo and walkthrough](docs/workbench-demo.m
 ## License
 
 [MIT](LICENSE) © 2026 OliverKatKat
+
+---
+
+## 前端（React + TypeScript + Vite）
+
+`app/web/` 下的 `chat` / `review` / `demo` 是原始 vanilla 页面，仍在服务；仓库新增的 `frontend/` 是对应的
+React 工程化实现，构建产物部署到 `app/web/dist/`，由 `app/main.py` 挂载在 **`/app/`** 子路径下，两套并存。
+
+打开：<http://127.0.0.1:58080/app/demo>
+
+```bash
+cd frontend
+pnpm install --node-linker=hoisted   # 首次安装（Windows 上避免 junction 解析问题）
+pnpm dev                             # 开发：http://127.0.0.1:5173/app/
+pnpm typecheck && pnpm test          # 类型检查 + 16 个单测（vitest）
+pnpm build                           # 产出 frontend/dist
+```
+
+更新线上产物：
+
+```bash
+cd frontend && pnpm build
+xcopy /E /Y dist ..\app\web\dist\
+# 重启 API 才生效（挂载在启动时判断 dist 是否存在）
+```
+
+回滚：删掉 `app/web/dist/` 就回到旧页面；`app/main.py.bak-react` 是打补丁前的备份。
+
+细节（接口契约、状态机分层、e2e 用法）见 `frontend/README.md`。
