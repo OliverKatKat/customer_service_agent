@@ -189,6 +189,10 @@ function CustomerLookupPanel({ session }: { session: Session }) {
     <section className="card row-card">
       <h2>我的退款审核</h2>
       <p>输入你自己的工单号查询审核进度；页面每 8 秒刷新。</p>
+      <p className="hint demo-hint">
+        当前身份：<code>{session.username}</code>（{session.role}）——只有管理员能看到审核队列。
+        要用 <code>admin</code> 登录，请先点右上角「退出」。
+      </p>
       <div className="row">
         <div className="grow">
           <label htmlFor="ticket-id">工单号</label>

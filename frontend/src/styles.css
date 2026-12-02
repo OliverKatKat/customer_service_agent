@@ -299,6 +299,22 @@ button.text {
   color: var(--c-danger);
 }
 
+.demo-hint {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--c-primary-soft);
+  line-height: 1.9;
+}
+
+.demo-hint code {
+  padding: 1px 5px;
+  border: 1px solid var(--c-line);
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+}
+
 .empty {
   margin: 0;
   padding: 14px var(--s-1);

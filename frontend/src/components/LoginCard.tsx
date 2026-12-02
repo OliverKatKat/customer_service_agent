@@ -74,6 +74,9 @@ export default function LoginCard({ title, hint, submitLabel }: Props) {
           {submitLabel}
         </button>
       </form>
+      <p className="hint demo-hint">
+        演示账号：客户 <code>user1 / 123456</code>　管理员 <code>admin / secure_password</code>
+      </p>
       {error ? <p className="feedback error">{error}</p> : null}
     </section>
   );
